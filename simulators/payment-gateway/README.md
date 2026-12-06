@@ -1,0 +1,1 @@
+The payment gateway simulator is exposed by payment-service at `/simulator/gateway/:paymentId/timeout-then-success`. It models an initial timeout followed by a duplicate success callback. It is deliberately deterministic for repeatable demos.

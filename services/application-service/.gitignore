@@ -1,0 +1,4 @@
+node_modules/
+.env
+**/.devin/
+services/application-service/src/generated/

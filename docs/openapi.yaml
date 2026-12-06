@@ -1,0 +1,137 @@
+openapi: 3.1.0
+info:
+  title: ParikshaHub API
+  version: 1.0.0
+  description: Local prototype API; see docs/solution.md for limitations.
+servers:
+  - url: http://localhost:3001
+    description: Application Service
+  - url: http://localhost:3002
+    description: Payment Service
+  - url: http://localhost:3003
+    description: Examination Service
+paths:
+  /health:
+    get:
+      summary: Service health
+      responses:
+        '200': { description: Healthy }
+  /api/candidates:
+    post:
+      summary: Register candidate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fullName, email]
+              properties:
+                fullName: { type: string }
+                email: { type: string, format: email }
+                phone: { type: string }
+      responses:
+        '201': { description: Candidate created }
+        '400': { description: Validation error }
+        '409': { description: Duplicate email }
+  /api/applications:
+    post:
+      summary: Submit application
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [candidateId, examCode]
+              properties:
+                candidateId: { type: string, format: uuid }
+                examCode: { type: string }
+      responses:
+        '201': { description: Application created }
+        '409': { description: Duplicate application }
+  /api/payments:
+    post:
+      summary: Create idempotent payment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [applicationId, idempotencyKey]
+              properties:
+                applicationId: { type: string, format: uuid }
+                idempotencyKey: { type: string }
+                amountPaise: { type: integer, default: 50000 }
+      responses:
+        '201': { description: Payment created or existing idempotency result returned }
+  /api/payments/{id}/callback:
+    post:
+      summary: Process gateway callback
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [callbackId, gatewayReference]
+              properties:
+                callbackId: { type: string }
+                gatewayReference: { type: string }
+                status: { type: string, enum: [SUCCESS, FAILED] }
+      responses:
+        '200': { description: Callback accepted or recognized as duplicate }
+  /api/centres:
+    post:
+      summary: Create centre
+      responses:
+        '201': { description: Centre created }
+  /api/allocations/run:
+    post:
+      summary: Run deterministic allocation
+      responses:
+        '200': { description: Allocation result }
+        '409': { description: Capacity/accessibility constraint cannot be met }
+  /api/admit-cards/bulk:
+    post:
+      summary: Queue admit-card jobs
+      responses:
+        '202': { description: Jobs queued }
+  /api/scans/batches/chunk:
+    post:
+      summary: Upload scan metadata chunk; duplicate externalSheetId values are ignored
+      responses:
+        '202': { description: Chunk accepted }
+  /api/answer-keys:
+    post:
+      summary: Save answer-key version and queue re-score
+      responses:
+        '202': { description: Re-score queued }
+  /api/results/{candidateId}:
+    get:
+      summary: Read score records for candidate
+      parameters:
+        - { in: path, name: candidateId, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Score records }
+
+  /api/applications/{id}/submit:
+    post:
+      summary: Submit a draft application after successful examination-fee payment
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Application submitted, or already submitted
+        '402':
+          description: Successful ₹500 payment is required
+        '404':
+          description: Application not found
