@@ -17,6 +17,8 @@ services:
       retries: 20
   rabbitmq:
     image: rabbitmq:4-management
+    ports:
+      - "15672:15672"
     environment:
       RABBITMQ_DEFAULT_USER: pariksha
       RABBITMQ_DEFAULT_PASS: local_rabbit_password
